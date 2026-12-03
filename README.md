@@ -83,11 +83,19 @@ Output format from the AWS CLI.
 
     mysql_backup_gpg_secret_key: False
 
-GPG secret key that the backups are encrypted for.
+GPG key that the backups are encrypted for, imported into the keyring. Encrypting only
+needs the public key, so prefer the public key here over the secret key.
 
     mysql_backup_gpg_secret_dest: "~/{{ mysql_backup_name }}-gpg.asc"
 
-Location used to store the GPG secret key.
+Key file written by earlier versions of this role. It is now removed if found.
+
+    mysql_backup_age_recipients: []
+
+List of [age](https://age-encryption.org) public keys to encrypt the backups to, for example
+post-quantum `age1pq1...` keys made with `age-keygen -pq` (age 1.3+). When set, the role
+installs `age` (EPEL on EL9) and the backups are encrypted with age (suffix `.age`) instead of GPG. Only
+public keys go on the server, and every key must be post-quantum (`age1pq1...`). Decrypt with `age -d -i key.txt file.sql.gz.age | gunzip`.
 
     mysql_backup_system_user: root
 
@@ -137,6 +145,9 @@ Customisations to the backup script itself (values use bash syntax).
   Flag to enforce signing of the backups.
 * `gpg_signer: ""`
   Default GPG key to sign with.
+* `age_enabled: "false"`, `age_recipients_file: ""`
+  Encrypt with age to the public keys in this file. Set automatically from
+  `mysql_backup_age_recipients`; takes precedence over GPG.
 
 Dependencies
 ------------

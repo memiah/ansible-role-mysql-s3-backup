@@ -1,9 +1,12 @@
 ---
-- include: gpg.yml
+- include_tasks: gpg.yml
   when: mysql_backup_gpg_secret_key != False
 
 - name: Ensure script directory exists.
   file: path="{{ mysql_backup_dir }}" state=directory mode="0744" owner={{ mysql_backup_system_user }}
+
+- include_tasks: age.yml
+  when: mysql_backup_age_recipients | length > 0
 
 - name: Copy backup script to target destination.
   copy: src=files/backup.sh dest={{ mysql_backup_dir }}/backup.sh mode="0700" owner={{ mysql_backup_system_user }}

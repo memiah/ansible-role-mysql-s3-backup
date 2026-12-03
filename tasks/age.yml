@@ -1,0 +1,23 @@
+---
+# Classic (non-post-quantum) age keys can be decrypted by a future quantum computer.
+- name: Check every age recipient is a post-quantum key.
+  assert:
+    that: item is match("age1pq1")
+    fail_msg: "Not a post-quantum age key (expected age1pq1...): {{ item[:20] }}... Make keys with 'age-keygen -pq'."
+    quiet: true
+  loop: "{{ mysql_backup_age_recipients }}"
+  loop_control:
+    label: "{{ item[:20] }}..."
+
+- name: Install age.
+  package: name=age state=present
+
+# validate: a mistyped or truncated key fails the deploy and never replaces the
+# working file, so it can't break the next nightly backup.
+- name: Copy age public keys the backups are encrypted to.
+  copy:
+    content: "{{ mysql_backup_age_recipients | join('\n') }}\n"
+    dest: "{{ mysql_backup_dir }}/age-recipients.txt"
+    mode: "0644"
+    owner: "{{ mysql_backup_system_user }}"
+    validate: sh -c 'age --encrypt -R "$1" -o /dev/null < /dev/null' sh %s

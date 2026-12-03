@@ -61,6 +61,15 @@ gpg_sign=false
 # Default GPG key to sign with.
 gpg_signer=""
 
+# Auto lookup path to age.
+age_cmd=$(which age 2>/dev/null)
+# If true, backups are encrypted with age to the public keys in
+# age_recipients_file and the suffix ".age" is added to each backup file.
+# age supports post-quantum keys (age1pq1...). Takes precedence over GPG.
+age_enabled=false
+# File with the age public keys (recipients) to encrypt to, one per line.
+age_recipients_file=""
+
 # Default compress command, this must be set but can be changed.
 compress_cmd="gzip -c"
 
@@ -192,6 +201,17 @@ if [ "$gpg_enabled" == "true" ]; then
   fi
 fi
 
+# If age is enabled, check the package and the recipients file were found.
+if [ "$age_enabled" == "true" ]; then
+  if [ -z "$age_cmd" ]; then
+    quit "age package not found, install age or set age_enabled to false."
+  fi
+  if [ ! -s "$age_recipients_file" ]; then
+    quit "'age_recipients_file' must be a file of age public keys if age is enabled."
+  fi
+  gpg_enabled=false
+fi
+
 # If s3 upload is enabled, check for s3cmd package.
 if [ "$aws_enabled" = "true" ]; then
   if [ -z "$aws_cmd" ]; then
@@ -310,7 +330,9 @@ mysql_export_cmd="${mysqldump_cmd} ${mysql_args} ${mysqldump_args} --databases %
 if [ "$compress_cmd" ]; then
   mysql_export_cmd+=" | ${compress_cmd}"
 fi
-if [ "$gpg_enabled" == "true" ]; then
+if [ "$age_enabled" == "true" ]; then
+  mysql_export_cmd+=" | ${age_cmd} --encrypt -R ${age_recipients_file} -o ${backup_dir}/%s${file_extension}.age"
+elif [ "$gpg_enabled" == "true" ]; then
   mysql_export_cmd+=" | ${gpg_command} --output ${backup_dir}/%s${file_extension}.gpg"
 else
   mysql_export_cmd+=" > ${backup_dir}/%s${file_extension}"
