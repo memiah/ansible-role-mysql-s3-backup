@@ -17,7 +17,14 @@ mysql_backup_aws_region: eu-west-1
 mysql_backup_aws_format: text
 
 mysql_backup_gpg_secret_key: False
+# Old location of the GPG key file. The key is now imported from memory and any
+# file left here by earlier versions is removed.
 mysql_backup_gpg_secret_dest: "~/{{ mysql_backup_name }}-gpg.asc"
+
+# age public keys (recipients) to encrypt the backups to, e.g. post-quantum
+# "age1pq1..." keys. When set, backups are encrypted with age instead of GPG.
+# Only public keys are needed here: no private key goes on the server.
+mysql_backup_age_recipients: []
 
 mysql_backup_config: []
 #  aws_bucket: "mysql-s3-backup"

@@ -6,4 +6,10 @@
 {% else %}
 # No config options set
 {% endfor %}
+{% if mysql_backup_age_recipients | length > 0 %}
+
+# Encrypt with age (mysql_backup_age_recipients).
+age_enabled="true"
+age_recipients_file="{{ mysql_backup_dir }}/age-recipients.txt"
+{% endif %}
 
